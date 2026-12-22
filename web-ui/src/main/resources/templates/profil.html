@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Mon profil')}"></head>
+<body>
+<aside th:replace="~{fragments :: sidebar('profil')}"></aside>
+<main class="main">
+  <div th:replace="~{fragments :: header('Mon profil', 'bi-person-circle', 'Vos informations et votre mot de passe')}"></div>
+  <div th:replace="~{fragments :: flash}"></div>
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-body text-center p-4">
+          <div class="avatar avatar-lg mb-3" th:style="'background:' + ${moi.couleurAvatar}" th:text="${moi.initiales}"></div>
+          <h2 class="h5 mb-1" th:text="${moi.nomComplet}"></h2>
+          <span class="badge" th:classappend="'text-bg-' + ${moi.role.couleur}" th:text="${moi.role.label}"></span>
+        </div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between"><span class="text-muted">Identifiant</span><code th:text="${moi.username}"></code></li>
+          <li class="list-group-item d-flex justify-content-between"><span class="text-muted">Téléphone</span><span th:text="${moi.telephone ?: '—'}"></span></li>
+          <li class="list-group-item">
+            <div class="text-muted mb-1">Vos droits</div>
+            <div th:switch="${moi.role.name()}">
+              <span th:case="'ADMIN'">Accès complet, y compris la gestion des comptes.</span>
+              <span th:case="'GESTIONNAIRE'">Gestion complète des exploitations, cultures, travaux, récoltes et stocks.</span>
+              <span th:case="*">Consultation, saisie des récoltes et clôture des travaux qui vous sont confiés.</span>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <form th:action="@{/profil/mot-de-passe}" method="post" class="card">
+        <div class="card-header"><span><i class="bi bi-key me-2"></i>Changer le mot de passe</span></div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label required" for="actuel">Mot de passe actuel</label>
+            <input type="password" class="form-control" id="actuel" name="actuel" autocomplete="current-password" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label required" for="nouveau">Nouveau mot de passe</label>
+            <input type="password" class="form-control" id="nouveau" name="nouveau" minlength="6" autocomplete="new-password" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label required" for="confirmation">Confirmation</label>
+            <input type="password" class="form-control" id="confirmation" name="confirmation" minlength="6" autocomplete="new-password" required>
+          </div>
+          <button class="btn btn-agri w-100"><i class="bi bi-check-lg me-1"></i>Mettre à jour</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

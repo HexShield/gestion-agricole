@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Parcelles')}"></head>
+<body>
+<aside th:replace="~{fragments :: sidebar('parcelles')}"></aside>
+<main class="main">
+  <div th:replace="~{fragments :: header('Parcelles', 'bi-grid-3x3-gap', 'Les parcelles de chaque exploitation')}"></div>
+  <div th:replace="~{fragments :: flash}"></div>
+  <div th:if="${#lists.isEmpty(exploitations)}" class="alert alert-warning"><i class="bi bi-info-circle-fill"></i>
+    <span>Créez d'abord une <a th:href="@{/exploitations}" class="alert-link">exploitation</a> avant d'ajouter des parcelles.</span></div>
+  <div class="row g-4">
+    <div class="col-lg-4" th:if="${peutModifier}">
+      <form th:action="@{/parcelles}" th:object="${form}" method="post" class="card form-card" th:classappend="${form.id} ? 'editing'" novalidate>
+        <div class="card-header"><span><i class="bi me-2" th:classappend="${form.id} ? 'bi-pencil-square' : 'bi-plus-circle'"></i><span th:text="${form.id} ? 'Modifier la parcelle' : 'Nouvelle parcelle'"></span></span></div>
+        <div class="card-body">
+          <input type="hidden" th:field="*{id}">
+          <div class="mb-3">
+            <label class="form-label required">Exploitation</label>
+            <select class="form-select" name="exploitationId" required th:disabled="${#lists.isEmpty(exploitations)}">
+              <option th:each="e : ${exploitations}" th:value="${e.id}" th:text="${e.nom}"
+                      th:selected="${form.exploitationId == e.id}"></option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label required" for="code">Code</label>
+            <input class="form-control" th:field="*{code}" placeholder="P-01" th:errorclass="is-invalid">
+            <div class="invalid-feedback" th:errors="*{code}"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label required" for="superficie">Superficie</label>
+            <div class="input-group has-validation">
+              <input type="number" step="0.01" min="0" class="form-control" th:field="*{superficie}" th:errorclass="is-invalid">
+              <span class="input-group-text">ha</span>
+              <div class="invalid-feedback" th:errors="*{superficie}"></div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="typeSol">Type de sol</label>
+            <input class="form-control" th:field="*{typeSol}" list="sols" placeholder="Argileux, sableux...">
+            <datalist id="sols"><option>Argileux</option><option>Sableux</option><option>Limoneux</option><option>Calcaire</option><option>Humifère</option></datalist>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-agri flex-grow-1" th:disabled="${#lists.isEmpty(exploitations)}"><i class="bi bi-check-lg me-1"></i>Enregistrer</button>
+            <a th:if="${form.id}" th:href="@{/parcelles}" class="btn btn-light">Annuler</a>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div th:class="${peutModifier} ? 'col-lg-8' : 'col-12'">
+      <div class="card">
+        <div class="card-header"><span><i class="bi bi-list-ul me-2"></i>Liste <span class="badge text-bg-light ms-1" th:text="${#lists.size(items)}"></span></span>
+          <div class="position-relative search-box"><i class="bi bi-search"></i><input class="form-control form-control-sm" placeholder="Rechercher..." data-search="#tbl"></div></div>
+        <div class="table-responsive">
+          <table class="table" id="tbl">
+            <thead><tr><th>Code</th><th>Exploitation</th><th class="text-end">Superficie</th><th>Sol</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="p : ${items}">
+              <td class="fw-semibold" th:text="${p.code}"></td>
+              <td th:text="${p.exploitation.nom}"></td>
+              <td class="text-end qty" th:text="${#numbers.formatDecimal(p.superficie,1,'WHITESPACE',2,'COMMA')} + ' ha'"></td>
+              <td th:text="${p.typeSol}"></td>
+              <td class="actions" th:if="${peutModifier}">
+                <a class="btn btn-sm btn-light btn-icon" th:href="@{/parcelles(edit=${p.id})}" title="Modifier"><i class="bi bi-pencil"></i></a>
+                <form th:action="@{/parcelles/{id}/delete(id=${p.id})}" method="post" class="d-inline" th:data-confirm="|Supprimer la parcelle ${p.code} ?|">
+                  <button class="btn btn-sm btn-light btn-icon text-danger" title="Supprimer"><i class="bi bi-trash3"></i></button></form>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(items)}" class="no-filter"><td colspan="5"><div class="empty"><i class="bi bi-grid-3x3-gap"></i>Aucune parcelle enregistrée.</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

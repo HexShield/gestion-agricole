@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Travaux')}"></head>
+<body>
+<aside th:replace="~{fragments :: sidebar('travaux')}"></aside>
+<main class="main">
+  <div th:replace="~{fragments :: header('Travaux agricoles', 'bi-tools', 'Planifiez et suivez les opérations sur vos cultures')}"></div>
+  <div th:replace="~{fragments :: flash}"></div>
+  <div th:if="${#lists.isEmpty(cultures)}" class="alert alert-warning"><i class="bi bi-info-circle-fill"></i>
+    <span>Planifiez d'abord une <a th:href="@{/cultures}" class="alert-link">culture</a> avant d'ajouter des travaux.</span></div>
+  <div class="row g-4">
+    <div class="col-lg-4" th:if="${peutModifier}">
+      <form th:action="@{/travaux}" th:object="${form}" method="post" class="card form-card" th:classappend="${form.id} ? 'editing'" novalidate>
+        <div class="card-header"><span><i class="bi me-2" th:classappend="${form.id} ? 'bi-pencil-square' : 'bi-plus-circle'"></i><span th:text="${form.id} ? 'Modifier le travail' : 'Nouveau travail'"></span></span></div>
+        <div class="card-body">
+          <input type="hidden" th:field="*{id}">
+          <div class="mb-3">
+            <label class="form-label required">Culture</label>
+            <select class="form-select" name="cultureId" required th:disabled="${#lists.isEmpty(cultures)}">
+              <option th:each="c : ${cultures}" th:value="${c.id}" th:text="${c.libelle}"
+                      th:selected="${form.cultureId == c.id}"></option>
+            </select>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label required" for="type">Type</label>
+              <select class="form-select" th:field="*{type}" th:errorclass="is-invalid">
+                <option th:each="t : ${types}" th:value="${t}" th:text="${t.label}"></option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label required" for="date">Date</label>
+              <input type="date" class="form-control" th:field="*{date}" th:errorclass="is-invalid">
+              <div class="invalid-feedback" th:errors="*{date}"></div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="description">Description</label>
+            <textarea class="form-control" rows="2" th:field="*{description}"></textarea>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label" for="responsable">Responsable</label>
+              <select class="form-select" id="responsable" name="responsable">
+                <option value="">— Non assigné —</option>
+                <option th:each="u : ${utilisateurs}" th:value="${u.username}" th:text="${u.nomComplet}"
+                        th:selected="${form.responsable == u.username}"></option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="cout">Coût</label>
+              <div class="input-group has-validation">
+                <input type="number" step="0.01" min="0" class="form-control" th:field="*{cout}" th:errorclass="is-invalid">
+                <span class="input-group-text">DH</span>
+                <div class="invalid-feedback" th:errors="*{cout}"></div>
+              </div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="statut">Statut</label>
+            <select class="form-select" th:field="*{statut}">
+              <option th:each="s : ${statuts}" th:value="${s}" th:text="${s.label}"></option>
+            </select>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-agri flex-grow-1" th:disabled="${#lists.isEmpty(cultures)}"><i class="bi bi-check-lg me-1"></i>Enregistrer</button>
+            <a th:if="${form.id}" th:href="@{/travaux}" class="btn btn-light">Annuler</a>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div th:class="${peutModifier} ? 'col-lg-8' : 'col-12'">
+      <div class="card">
+        <div class="card-header"><span><i class="bi bi-list-ul me-2"></i>Suivi des travaux <span class="badge text-bg-light ms-1" th:text="${#lists.size(items)}"></span></span>
+          <div class="position-relative search-box"><i class="bi bi-search"></i><input class="form-control form-control-sm" placeholder="Rechercher..." data-search="#tbl"></div></div>
+        <div class="table-responsive">
+          <table class="table" id="tbl">
+            <thead><tr><th>Date</th><th>Travail</th><th>Culture</th><th>Responsable</th><th class="text-end">Coût</th><th>Statut</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="t : ${items}" th:classappend="${t.enRetard} ? 'row-late'">
+              <td class="text-nowrap"><span th:text="${#temporals.format(t.date,'dd/MM/yyyy')}"></span>
+                <i th:if="${t.enRetard}" class="bi bi-alarm text-danger ms-1" title="En retard"></i></td>
+              <td><i class="bi me-1 text-success" th:classappend="${t.type.icone}"></i><span class="fw-semibold" th:text="${t.type.label}"></span>
+                <div class="small text-muted" th:if="${t.description}" th:text="${t.description}"></div></td>
+              <td th:text="${t.culture.libelle}"></td>
+              <td><span th:replace="~{fragments :: person(${personnes.get(t.responsable)})}"></span><span th:if="${t.responsable == null}" class="text-muted">—</span></td>
+              <td class="text-end qty text-nowrap" th:text="${t.cout != null} ? ${#numbers.formatDecimal(t.cout,1,'WHITESPACE',2,'COMMA')} + ' DH' : '—'"></td>
+              <td><span class="badge" th:classappend="'text-bg-' + ${t.statut.couleur}" th:text="${t.statut.label}"></span></td>
+              <td class="actions">
+                <form th:if="${t.statut.name() != 'TERMINE' and (peutModifier or (moi != null and t.responsable == moi.username))}" th:action="@{/travaux/{id}/terminer(id=${t.id})}" method="post" class="d-inline">
+                  <button class="btn btn-sm btn-light btn-icon text-success" title="Marquer terminé"><i class="bi bi-check2-square"></i></button></form>
+                <a th:if="${peutModifier}" class="btn btn-sm btn-light btn-icon" th:href="@{/travaux(edit=${t.id})}" title="Modifier"><i class="bi bi-pencil"></i></a>
+                <form th:if="${peutModifier}" th:action="@{/travaux/{id}/delete(id=${t.id})}" method="post" class="d-inline" th:data-confirm="|Supprimer ce travail (${t.type.label}) ?|">
+                  <button class="btn btn-sm btn-light btn-icon text-danger" title="Supprimer"><i class="bi bi-trash3"></i></button></form>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(items)}" class="no-filter"><td colspan="7"><div class="empty"><i class="bi bi-clipboard-plus"></i>Aucun travail enregistré.</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

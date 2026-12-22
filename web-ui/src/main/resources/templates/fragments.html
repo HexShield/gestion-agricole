@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · AgriGestion'">AgriGestion</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>">
+  <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+  <link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<aside th:fragment="sidebar(active)" class="sidebar">
+  <a class="brand" th:href="@{/}"><i class="bi bi-flower3"></i> AgriGestion</a>
+  <nav class="nav flex-column">
+    <a class="nav-link" th:classappend="${active == 'home'} ? 'active'" th:href="@{/}"><i class="bi bi-speedometer2"></i> Tableau de bord</a>
+    <div class="nav-section">Terres</div>
+    <a class="nav-link" th:classappend="${active == 'exploitations'} ? 'active'" th:href="@{/exploitations}"><i class="bi bi-house-door"></i> Exploitations</a>
+    <a class="nav-link" th:classappend="${active == 'parcelles'} ? 'active'" th:href="@{/parcelles}"><i class="bi bi-grid-3x3-gap"></i> Parcelles</a>
+    <div class="nav-section">Production</div>
+    <a class="nav-link" th:classappend="${active == 'cultures'} ? 'active'" th:href="@{/cultures}"><i class="bi bi-calendar3"></i> Cultures</a>
+    <a class="nav-link" th:classappend="${active == 'travaux'} ? 'active'" th:href="@{/travaux}"><i class="bi bi-tools"></i> Travaux</a>
+    <a class="nav-link" th:classappend="${active == 'recoltes'} ? 'active'" th:href="@{/recoltes}"><i class="bi bi-basket2"></i> Récoltes</a>
+    <div class="nav-section">Stock</div>
+    <a class="nav-link" th:classappend="${active == 'stocks'} ? 'active'" th:href="@{/stocks}"><i class="bi bi-box-seam"></i> Stocks</a>
+    <th:block th:if="${estAdmin}">
+      <div class="nav-section">Administration</div>
+      <a class="nav-link" th:classappend="${active == 'utilisateurs'} ? 'active'" th:href="@{/utilisateurs}"><i class="bi bi-people"></i> Utilisateurs</a>
+    </th:block>
+  </nav>
+  <div class="user-box" th:if="${moi != null}">
+    <a th:href="@{/profil}" class="avatar" th:style="'background:' + ${moi.couleurAvatar}" th:text="${moi.initiales}" title="Mon profil"></a>
+    <div class="text-truncate">
+      <a th:href="@{/profil}" class="name d-block text-truncate" th:text="${moi.nomComplet}"></a>
+      <div class="role" th:text="${moi.role.label}"></div>
+    </div>
+    <form th:action="@{/logout}" method="post" class="ms-auto">
+      <button class="btn-logout" title="Se déconnecter"><i class="bi bi-box-arrow-right"></i></button>
+    </form>
+  </div>
+  <div class="footer">Gestion des exploitations agricoles</div>
+</aside>
+
+<span th:fragment="person(u)" class="person" th:if="${u != null}">
+  <span class="avatar avatar-sm" th:style="'background:' + ${u.couleurAvatar}" th:text="${u.initiales}"></span>
+  <span th:text="${u.nomComplet}"></span>
+</span>
+
+<div th:fragment="header(title, icon, subtitle)" class="page-header">
+  <div class="icon"><i class="bi" th:classappend="${icon}"></i></div>
+  <div><h1 th:text="${title}"></h1><p th:text="${subtitle}"></p></div>
+</div>
+
+<div th:fragment="flash">
+  <div th:if="${ok}" class="alert alert-success alert-dismissible fade show auto-hide" role="alert">
+    <i class="bi bi-check-circle-fill"></i><span th:text="${ok}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+  </div>
+  <div th:if="${err}" class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="bi bi-exclamation-triangle-fill"></i><span th:text="${err}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+  </div>
+</div>
+
+<th:block th:fragment="scripts">
+  <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content border-0">
+        <div class="modal-body text-center p-4">
+          <div class="stat-icon bg-soft-red mx-auto mb-3 confirm-icon"><i class="bi bi-exclamation-lg"></i></div>
+          <h5 class="mb-2">Confirmer</h5>
+          <p class="confirm-text text-muted mb-4"></p>
+          <div class="d-flex gap-2 justify-content-center">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+            <button type="button" class="btn btn-danger confirm-ok">Confirmer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+  <script th:src="@{/js/app.js}"></script>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Cultures')}"></head>
+<body>
+<aside th:replace="~{fragments :: sidebar('cultures')}"></aside>
+<main class="main">
+  <div th:replace="~{fragments :: header('Planification des cultures', 'bi-calendar3', 'Quelle culture, sur quelle parcelle, à quelle période')}"></div>
+  <div th:replace="~{fragments :: flash}"></div>
+  <div th:if="${#lists.isEmpty(parcelles)}" class="alert alert-warning"><i class="bi bi-info-circle-fill"></i>
+    <span>Créez d'abord une <a th:href="@{/parcelles}" class="alert-link">parcelle</a> avant de planifier une culture.</span></div>
+  <div class="row g-4">
+    <div class="col-lg-4" th:if="${peutModifier}">
+      <form th:action="@{/cultures}" th:object="${form}" method="post" class="card form-card" th:classappend="${form.id} ? 'editing'" novalidate>
+        <div class="card-header"><span><i class="bi me-2" th:classappend="${form.id} ? 'bi-pencil-square' : 'bi-plus-circle'"></i><span th:text="${form.id} ? 'Modifier la culture' : 'Planifier une culture'"></span></span></div>
+        <div class="card-body">
+          <input type="hidden" th:field="*{id}">
+          <div class="mb-3">
+            <label class="form-label required">Parcelle</label>
+            <select class="form-select" name="parcelleId" required th:disabled="${#lists.isEmpty(parcelles)}">
+              <option th:each="p : ${parcelles}" th:value="${p.id}" th:text="${p.code} + ' — ' + ${p.exploitation.nom}"
+                      th:selected="${form.parcelleId == p.id}"></option>
+            </select>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-7">
+              <label class="form-label required" for="nomCulture">Culture</label>
+              <input class="form-control" th:field="*{nomCulture}" list="cultureList" placeholder="Blé" th:errorclass="is-invalid">
+              <datalist id="cultureList"><option>Blé</option><option>Orge</option><option>Maïs</option><option>Tomate</option><option>Pomme de terre</option><option>Olive</option><option>Agrumes</option><option>Betterave</option></datalist>
+              <div class="invalid-feedback" th:errors="*{nomCulture}"></div>
+            </div>
+            <div class="col-5">
+              <label class="form-label" for="variete">Variété</label>
+              <input class="form-control" th:field="*{variete}">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="saison">Saison</label>
+            <input class="form-control" th:field="*{saison}" placeholder="2026-2027">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label" for="dateSemisPrevue">Semis prévu</label>
+              <input type="date" class="form-control" th:field="*{dateSemisPrevue}" th:errorclass="is-invalid">
+              <div class="invalid-feedback" th:errors="*{dateSemisPrevue}"></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="dateRecoltePrevue">Récolte prévue</label>
+              <input type="date" class="form-control" th:field="*{dateRecoltePrevue}" th:errorclass="is-invalid">
+              <div class="invalid-feedback" th:errors="*{dateRecoltePrevue}"></div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="statut">Statut</label>
+            <select class="form-select" th:field="*{statut}">
+              <option th:each="s : ${statuts}" th:value="${s}" th:text="${s.label}"></option>
+            </select>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-agri flex-grow-1" th:disabled="${#lists.isEmpty(parcelles)}"><i class="bi bi-check-lg me-1"></i>Enregistrer</button>
+            <a th:if="${form.id}" th:href="@{/cultures}" class="btn btn-light">Annuler</a>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div th:class="${peutModifier} ? 'col-lg-8' : 'col-12'">
+      <div class="card">
+        <div class="card-header"><span><i class="bi bi-list-ul me-2"></i>Plan de cultures <span class="badge text-bg-light ms-1" th:text="${#lists.size(items)}"></span></span>
+          <div class="position-relative search-box"><i class="bi bi-search"></i><input class="form-control form-control-sm" placeholder="Rechercher..." data-search="#tbl"></div></div>
+        <div class="table-responsive">
+          <table class="table" id="tbl">
+            <thead><tr><th>Culture</th><th>Parcelle</th><th>Saison</th><th>Semis</th><th>Récolte</th><th>Statut</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${items}">
+              <td><span class="fw-semibold" th:text="${c.nomCulture}"></span> <small class="text-muted" th:text="${c.variete}"></small></td>
+              <td th:text="${c.parcelleCode}"></td>
+              <td th:text="${c.saison}"></td>
+              <td class="text-nowrap" th:text="${c.dateSemisPrevue != null} ? ${#temporals.format(c.dateSemisPrevue,'dd/MM/yyyy')} : '—'"></td>
+              <td class="text-nowrap" th:text="${c.dateRecoltePrevue != null} ? ${#temporals.format(c.dateRecoltePrevue,'dd/MM/yyyy')} : '—'"></td>
+              <td><span class="badge" th:classappend="'text-bg-' + ${c.statut.couleur}" th:text="${c.statut.label}"></span></td>
+              <td class="actions" th:if="${peutModifier}">
+                <a class="btn btn-sm btn-light btn-icon" th:href="@{/cultures(edit=${c.id})}" title="Modifier"><i class="bi bi-pencil"></i></a>
+                <form th:action="@{/cultures/{id}/delete(id=${c.id})}" method="post" class="d-inline" th:data-confirm="|Supprimer la culture ${c.nomCulture} ?|">
+                  <button class="btn btn-sm btn-light btn-icon text-danger" title="Supprimer"><i class="bi bi-trash3"></i></button></form>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(items)}" class="no-filter"><td colspan="7"><div class="empty"><i class="bi bi-calendar-plus"></i>Aucune culture planifiée.</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

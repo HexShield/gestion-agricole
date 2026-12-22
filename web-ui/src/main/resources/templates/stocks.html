@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Stocks')}"></head>
+<body>
+<aside th:replace="~{fragments :: sidebar('stocks')}"></aside>
+<main class="main">
+  <div th:replace="~{fragments :: header('Stocks de production', 'bi-box-seam', 'Niveaux actuels, ventes et historique des mouvements')}"></div>
+  <div th:replace="~{fragments :: flash}"></div>
+  <div class="row g-4">
+    <div class="col-lg-4" th:if="${peutModifier}">
+      <form th:action="@{/stocks/mouvement}" method="post" class="card form-card">
+        <div class="card-header"><span><i class="bi bi-arrow-left-right me-2"></i>Mouvement de stock</span></div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label required">Type</label>
+            <div class="btn-group w-100" role="group">
+              <th:block th:each="t : ${types}">
+                <input type="radio" class="btn-check" name="type" th:id="'type' + ${t}" th:value="${t}" th:checked="${t.name() == 'SORTIE'}">
+                <label class="btn btn-outline-secondary" th:for="'type' + ${t}">
+                  <i class="bi" th:classappend="${t.name() == 'ENTREE'} ? 'bi-box-arrow-in-down' : 'bi-box-arrow-up'"></i> <span th:text="${t.label}"></span></label>
+              </th:block>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label required" for="produit">Produit</label>
+            <input class="form-control" id="produit" name="produit" list="produits" required placeholder="Blé">
+            <datalist id="produits"><option th:each="s : ${items}" th:value="${s.produit}"></option></datalist>
+          </div>
+          <div class="mb-3">
+            <label class="form-label required" for="quantite">Quantité</label>
+            <div class="input-group">
+              <input type="number" step="0.01" min="0.01" class="form-control" id="quantite" name="quantite" required>
+              <select class="form-select unit-select" name="unite">
+                <option th:each="u : ${unites}" th:value="${u}" th:text="${u.label}"></option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="motif">Motif</label>
+            <input class="form-control" id="motif" name="motif" list="motifs" placeholder="Vente, perte...">
+            <datalist id="motifs"><option>Vente</option><option>Perte</option><option>Transfert</option><option>Consommation interne</option><option>Achat</option></datalist>
+          </div>
+          <button class="btn btn-agri w-100"><i class="bi bi-check-lg me-1"></i>Enregistrer</button>
+        </div>
+      </form>
+    </div>
+    <div th:class="${peutModifier} ? 'col-lg-8' : 'col-12'">
+      <div class="card mb-4">
+        <div class="card-header"><span><i class="bi bi-box-seam me-2"></i>Niveaux de stock</span></div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead><tr><th>Produit</th><th class="text-end">Quantité disponible</th></tr></thead>
+            <tbody>
+            <tr th:each="s : ${items}">
+              <td class="fw-semibold" th:text="${s.produit}"></td>
+              <td class="text-end"><span class="qty" th:classappend="${s.quantite <= 0} ? 'text-danger'"
+                  th:text="${#numbers.formatDecimal(s.quantite,1,'WHITESPACE',2,'COMMA')} + ' ' + ${s.unite.label}"></span>
+                <span th:if="${s.quantite <= 0}" class="badge text-bg-danger ms-1">Épuisé</span></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(items)}"><td colspan="2"><div class="empty"><i class="bi bi-inbox"></i>Le stock est vide. Il se remplit avec les récoltes.</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span><i class="bi bi-clock-history me-2"></i>Derniers mouvements</span>
+          <div class="position-relative search-box"><i class="bi bi-search"></i><input class="form-control form-control-sm" placeholder="Rechercher..." data-search="#tblMvt"></div></div>
+        <div class="table-responsive">
+          <table class="table" id="tblMvt">
+            <thead><tr><th>Date</th><th>Produit</th><th>Type</th><th class="text-end">Quantité</th><th>Motif</th><th>Par</th></tr></thead>
+            <tbody>
+            <tr th:each="m : ${mouvements}">
+              <td class="text-nowrap" th:text="${#temporals.format(m.date,'dd/MM/yyyy HH:mm')}"></td>
+              <td th:text="${m.stock.produit}"></td>
+              <td><span class="badge" th:classappend="'text-bg-' + ${m.type.couleur}" th:text="${m.type.label}"></span></td>
+              <td class="text-end qty text-nowrap" th:text="(${m.type.name() == 'ENTREE'} ? '+ ' : '− ') + ${#numbers.formatDecimal(m.quantite,1,'WHITESPACE',2,'COMMA')} + ' ' + ${m.stock.unite.label}"></td>
+              <td th:text="${m.motif}"></td>
+              <td><span th:replace="~{fragments :: person(${personnes.get(m.auteur)})}"></span></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(mouvements)}" class="no-filter"><td colspan="6"><div class="empty"><i class="bi bi-clock"></i>Aucun mouvement.</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

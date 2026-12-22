@@ -1,0 +1,32 @@
+# lb:// = chercher le service dans Eureka et repartir la charge entre ses instances
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 15s
+          routes:
+            - id: exploitations
+              uri: lb://exploitation-service
+              predicates:
+                - Path=/api/exploitations/**, /api/parcelles/**
+            - id: cultures
+              uri: lb://culture-service
+              predicates:
+                - Path=/api/cultures/**, /api/travaux/**
+            - id: recoltes
+              uri: lb://recolte-service
+              predicates:
+                - Path=/api/recoltes/**
+            - id: stocks
+              uri: lb://stock-service
+              predicates:
+                - Path=/api/stocks/**
+            - id: users
+              uri: lb://user-service
+              predicates:
+                - Path=/api/auth/**, /api/utilisateurs/**
+server:
+  port: 8080

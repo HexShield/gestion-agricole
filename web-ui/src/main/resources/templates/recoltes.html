@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Récoltes')}"></head>
+<body>
+<aside th:replace="~{fragments :: sidebar('recoltes')}"></aside>
+<main class="main">
+  <div th:replace="~{fragments :: header('Récoltes', 'bi-basket2', 'Chaque récolte est ajoutée automatiquement au stock')}"></div>
+  <div th:replace="~{fragments :: flash}"></div>
+  <div th:if="${#lists.isEmpty(cultures)}" class="alert alert-warning"><i class="bi bi-info-circle-fill"></i>
+    <span>Planifiez d'abord une <a th:href="@{/cultures}" class="alert-link">culture</a> avant d'enregistrer une récolte.</span></div>
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <form th:action="@{/recoltes}" th:object="${form}" method="post" class="card form-card" novalidate>
+        <div class="card-header"><span><i class="bi bi-plus-circle me-2"></i>Enregistrer une récolte</span></div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label required">Culture</label>
+            <select class="form-select" name="cultureId" required th:disabled="${#lists.isEmpty(cultures)}">
+              <option th:each="c : ${cultures}" th:value="${c.id}" th:text="${c.libelle}" th:selected="${form.cultureId == c.id}"></option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label required" for="date">Date</label>
+            <input type="date" class="form-control" th:field="*{date}" th:errorclass="is-invalid">
+            <div class="invalid-feedback" th:errors="*{date}"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label required" for="quantite">Quantité</label>
+            <div class="input-group has-validation">
+              <input type="number" step="0.01" min="0" class="form-control" th:field="*{quantite}" th:errorclass="is-invalid">
+              <select class="form-select unit-select" th:field="*{unite}">
+                <option th:each="u : ${unites}" th:value="${u}" th:text="${u.label}"></option>
+              </select>
+              <div class="invalid-feedback" th:errors="*{quantite}"></div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="qualite">Qualité</label>
+            <input class="form-control" th:field="*{qualite}" list="qualites" placeholder="Extra, 1er choix...">
+            <datalist id="qualites"><option>Extra</option><option>1er choix</option><option>2e choix</option><option>Industrielle</option></datalist>
+          </div>
+          <button class="btn btn-agri w-100" th:disabled="${#lists.isEmpty(cultures)}"><i class="bi bi-check-lg me-1"></i>Enregistrer</button>
+          <div class="small text-muted mt-3"><i class="bi bi-info-circle me-1"></i>La quantité est ajoutée au stock du produit, convertie dans l'unité du stock.</div>
+        </div>
+      </form>
+    </div>
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header"><span><i class="bi bi-list-ul me-2"></i>Historique <span class="badge text-bg-light ms-1" th:text="${#lists.size(items)}"></span></span>
+          <div class="position-relative search-box"><i class="bi bi-search"></i><input class="form-control form-control-sm" placeholder="Rechercher..." data-search="#tbl"></div></div>
+        <div class="table-responsive">
+          <table class="table" id="tbl">
+            <thead><tr><th>Date</th><th>Culture</th><th>Parcelle</th><th class="text-end">Quantité</th><th>Qualité</th><th>Saisie par</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${items}">
+              <td class="text-nowrap" th:text="${#temporals.format(r.date,'dd/MM/yyyy')}"></td>
+              <td class="fw-semibold" th:text="${r.nomCulture}"></td>
+              <td th:text="${r.parcelleCode}"></td>
+              <td class="text-end qty text-nowrap" th:text="${#numbers.formatDecimal(r.quantite,1,'WHITESPACE',2,'COMMA')} + ' ' + ${r.unite.label}"></td>
+              <td><span th:text="${r.qualite}"></span>
+                <span th:if="${r.statut.name() == 'ANNULATION_EN_COURS'}" class="badge text-bg-warning">Annulation en cours</span>
+                <div th:if="${r.refusAnnulation}" class="small text-danger" th:text="'Annulation refusée — ' + ${r.refusAnnulation}"></div></td>
+              <td><span th:replace="~{fragments :: person(${personnes.get(r.auteur)})}"></span></td>
+              <td class="actions" th:if="${peutModifier}">
+                <form th:if="${r.statut.name() == 'ENREGISTREE'}" th:action="@{/recoltes/{id}/delete(id=${r.id})}" method="post" class="d-inline" data-confirm="Annuler cette récolte ? La quantité sera retirée du stock.">
+                  <button class="btn btn-sm btn-light btn-icon text-danger" title="Annuler la récolte"><i class="bi bi-arrow-counterclockwise"></i></button></form>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(items)}" class="no-filter"><td colspan="7"><div class="empty"><i class="bi bi-basket"></i>Aucune récolte enregistrée.</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Connexion')}"></head>
+<body>
+<div class="login-page">
+  <section class="login-hero">
+    <div class="fs-5 fw-bold"><i class="bi bi-flower3 me-2"></i>AgriGestion</div>
+    <div>
+      <h1>Pilotez vos exploitations,<br>de la parcelle au stock.</h1>
+      <p class="mt-3 mb-4 fs-6" style="color: rgba(255,255,255,.75); max-width: 440px">
+        Planifiez les cultures, suivez les travaux de vos équipes, enregistrez les récoltes et gérez la production.</p>
+      <div class="feature"><i class="bi bi-grid-3x3-gap"></i>Exploitations et parcelles</div>
+      <div class="feature"><i class="bi bi-calendar3"></i>Planification des cultures</div>
+      <div class="feature"><i class="bi bi-people"></i>Travaux confiés à chaque membre de l'équipe</div>
+      <div class="feature"><i class="bi bi-box-seam"></i>Récoltes et stocks mis à jour automatiquement</div>
+    </div>
+    <div class="small" style="color: rgba(255,255,255,.5)">Gestion des exploitations agricoles</div>
+  </section>
+
+  <section class="login-form">
+    <div class="box">
+      <h2 class="fw-bold mb-1">Connexion</h2>
+      <p class="text-muted mb-4">Accédez à votre espace de travail.</p>
+
+      <div th:if="${param.error}" class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill"></i>
+        <span>Identifiant ou mot de passe incorrect, ou compte désactivé.</span></div>
+      <div th:if="${param.indisponible}" class="alert alert-warning"><i class="bi bi-exclamation-triangle-fill"></i>
+        <span>Service de connexion temporairement indisponible, réessayez dans un instant.</span></div>
+      <div th:if="${param.expiree}" class="alert alert-warning"><i class="bi bi-clock"></i>
+        <span>Votre session a expiré, reconnectez-vous.</span></div>
+      <div th:if="${param.logout}" class="alert alert-success"><i class="bi bi-check-circle-fill"></i>
+        <span>Vous êtes déconnecté. À bientôt !</span></div>
+
+      <form th:action="@{/login}" method="post">
+        <div class="mb-3">
+          <label class="form-label" for="username">Identifiant</label>
+          <div class="input-group">
+            <span class="input-group-text bg-white"><i class="bi bi-person"></i></span>
+            <input class="form-control" id="username" name="username" autocomplete="username" required autofocus>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="password">Mot de passe</label>
+          <div class="input-group">
+            <span class="input-group-text bg-white"><i class="bi bi-lock"></i></span>
+            <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+          </div>
+        </div>
+        <button class="btn btn-agri w-100 py-2"><i class="bi bi-box-arrow-in-right me-1"></i>Se connecter</button>
+      </form>
+
+      <div th:if="${comptesDemo != null and !#lists.isEmpty(comptesDemo)}" class="demo-accounts mt-4">
+        <div class="text-muted mb-2"><i class="bi bi-info-circle me-1"></i>Comptes de démonstration — mot de passe <code>agri2026</code></div>
+        <div class="row g-2">
+          <div class="col-6" th:each="c : ${comptesDemo}">
+            <button type="button" th:data-user="${c.username}" class="demo-login">
+              <span class="avatar avatar-sm" th:style="'background:' + ${c.couleurAvatar}" th:text="${c.initiales}"></span>
+              <span class="text-truncate"><span class="fw-semibold d-block text-truncate" th:text="${c.prenom}"></span>
+                <span class="text-muted" th:text="${c.role.label}"></span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+  document.querySelectorAll('.demo-login').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.getElementById('username').value = b.dataset.user;
+      document.getElementById('password').value = 'agri2026';
+      document.getElementById('password').focus();
+    });
+  });
+</script>
+</body>
+</html>

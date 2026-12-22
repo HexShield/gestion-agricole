@@ -1,0 +1,90 @@
+# 1) mvn package   2) docker compose up --build   3) http://localhost:8090
+# Seuls web-ui, la passerelle et Eureka sont accessibles de l'exterieur ; tout le reste est interne.
+# Pendant la saison, apres un premier demarrage : docker compose up -d --scale recolte-service=3
+
+x-service: &service
+  restart: on-failure   # un service demarre avant config-service ou MySQL reessaie
+  environment: &env
+    CONFIG_URL: http://config-service:8888
+    EUREKA_URL: http://discovery-service:8761/eureka
+    KAFKA_SERVERS: kafka:9092
+    DB_HOST: mysql
+    DB_DIALECT: org.hibernate.dialect.MySQLDialect
+    DB_PASSWORD: ${DB_PASSWORD:-agri}
+    GATEWAY_URL: http://gateway-service:8080
+    JWT_SECRET: ${JWT_SECRET:-cle-de-developpement-a-changer-en-production-2026}
+    DEMO_DATA: ${DEMO_DATA:-true}
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-agri}
+    volumes: ["mysql-data:/var/lib/mysql"]
+
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes: ["kafka-data:/var/lib/kafka/data"]
+
+  discovery-service:
+    <<: *service
+    build: ./discovery-service
+    ports: ["8761:8761"]
+
+  config-service:
+    <<: *service
+    build: ./config-service
+    depends_on: [discovery-service]
+
+  gateway-service:
+    <<: *service
+    build: ./gateway-service
+    ports: ["8080:8080"]
+    depends_on: [discovery-service, config-service]
+
+  user-service:
+    <<: *service
+    build: ./user-service
+    depends_on: [mysql, discovery-service, config-service]
+
+  exploitation-service:
+    <<: *service
+    build: ./exploitation-service
+    depends_on: [mysql, kafka, discovery-service, config-service]
+
+  culture-service:
+    <<: *service
+    build: ./culture-service
+    depends_on: [mysql, kafka, discovery-service, config-service, exploitation-service]
+
+  recolte-service:
+    <<: *service
+    build: ./recolte-service
+    depends_on: [mysql, kafka, discovery-service, config-service, culture-service]
+
+  stock-service:
+    <<: *service
+    build: ./stock-service
+    depends_on: [mysql, kafka, discovery-service, config-service]
+
+  web-ui:
+    <<: *service
+    build: ./web-ui
+    ports: ["8090:8090"]
+    depends_on: [gateway-service, config-service]
+
+volumes:
+  mysql-data:
+  kafka-data:

@@ -1,0 +1,26 @@
+target/
+logs/
+.outils/
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+
+# Documents : jamais publies
+docs/
+*.doc
+*.docx
+*.pdf
+~$*
+.~lock.*
+
+# Secrets et fichiers locaux
+.env
+.env.*
+*.pem
+*.key
+*.jks
+*.p12
+*.log
